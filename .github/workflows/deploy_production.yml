@@ -1,37 +1,32 @@
-name: Deploy to Production Server
+name: Deploy to production
 
 on:
   push:
-    branches:
-      - production
+    branches: [production]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy to Server via SSH
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
         with:
-          host: ${{ secrets.PROD_HOST }}
-          username: ${{ secrets.PROD_USER }}
-          key: ${{ secrets.PROD_SSH_KEY }}
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
           script_stop: true
           script: |
             set -e
-            cd /var/www/enclass/app
-            git config --global --add safe.directory /var/www/enclass/app
-            git fetch origin production
-            git checkout production
-            git pull origin production
-
-            /var/www/enclass/venv/bin/pip install -r requirements.txt
-
-            run_django() {
-              sudo -u enclass bash -c "set -a; . /etc/default/enclass; set +a; /var/www/enclass/venv/bin/python manage.py $*"
-            }
-
-            run_django migrate --noinput
-            run_django collectstatic --noinput
-
+            cd /var/www/enclass-lms/app
+            git pull --ff-only origin production
+            /var/www/enclass-lms/venv/bin/pip install -r requirements.txt
+            /var/www/enclass-lms/venv/bin/python manage.py migrate --noinput
+            /var/www/enclass-lms/venv/bin/python manage.py collectstatic --noinput
             sudo systemctl restart enclass
-            echo "Production deployment completed successfully!"
+            sleep 3
+            curl -fsS -o /dev/null -H "Host: enclass.duckdns.org" http://127.0.0.1/dashboard/login/
+            echo "Deploy OK"
