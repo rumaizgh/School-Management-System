@@ -207,13 +207,18 @@ def apply_session_sorting(records, request):
 
 class ViewAttendanceSessions(APIView):
     def get(self, request, id=None):
+        include_sub = str(request.query_params.get('include_substitution', '')).lower() in ['true', '1']
         if id:
             teacher = get_institute_scoped_object_or_404(UserData, request, id=id, user_type="teacher")
             records = AttendanceSession.objects.filter(
                 teacher=teacher
             )
+            if not include_sub or request.user.user_type == 'teacher':
+                records = records.filter(is_substitution=False)
         else:
             records = AttendanceSession.objects.all()
+            if request.user.user_type == 'teacher':
+                records = records.filter(is_substitution=False)
 
         records = InstituteFilterBackend().filter_queryset(request, records, None)
 
@@ -508,6 +513,8 @@ class SearchSession(APIView):
         ).order_by('-date', 'time')
 
         sessions = InstituteFilterBackend().filter_queryset(request, sessions, None)
+        if request.user.user_type == 'teacher':
+            sessions = sessions.filter(is_substitution=False)
 
         if not sessions.exists():
             return Response({"message": "No sessions found"}, status=404)
