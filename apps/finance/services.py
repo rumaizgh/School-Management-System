@@ -88,8 +88,7 @@ def resolve_period_dates(period='this_month', start_date_str=None, end_date_str=
     - today / daily: current day from 00:00:00 to 23:59:59
     - this_week / weekly: Monday of current week up to today (23:59:59)
     - this_month: 1st of month to end of month
-    - this_term: current term
-    - this_academic_year: current academic year
+    - financial_year: current financial year (April 1 to March 31)
     - all_time: all records
     - custom: between start_date 00:00:00 and end_date 23:59:59 (YYYY-MM-DD)
     """
@@ -168,42 +167,20 @@ def resolve_period_dates(period='this_month', start_date_str=None, end_date_str=
             "end_datetime": end_dt,
         }
 
-    # 5. Term: this_term
-    elif period_key == 'this_term':
+    # 5. Financial Year: financial_year (April 1 to March 31)
+    elif period_key in ['financial_year', 'this_financial_year']:
         year, month = now.year, now.month
-        if 6 <= month <= 10:
-            start_dt = timezone.make_aware(datetime.datetime(year, 6, 1, 0, 0, 0))
-            end_dt = timezone.make_aware(datetime.datetime(year, 10, 31, 23, 59, 59))
-        elif month in [11, 12]:
-            start_dt = timezone.make_aware(datetime.datetime(year, 11, 1, 0, 0, 0))
-            end_dt = timezone.make_aware(datetime.datetime(year + 1, 3, 31, 23, 59, 59))
-        elif 1 <= month <= 3:
-            start_dt = timezone.make_aware(datetime.datetime(year - 1, 11, 1, 0, 0, 0))
-            end_dt = timezone.make_aware(datetime.datetime(year, 3, 31, 23, 59, 59))
-        else:
-            start_dt = timezone.make_aware(datetime.datetime(year, 4, 1, 0, 0, 0))
-            end_dt = timezone.make_aware(datetime.datetime(year, 5, 31, 23, 59, 59))
-        return {
-            "period": "This Term",
-            "period_key": "this_term",
-            "start_datetime": start_dt,
-            "end_datetime": end_dt,
-        }
-
-    # 6. Academic Year: this_academic_year
-    elif period_key == 'this_academic_year':
-        year, month = now.year, now.month
-        if month >= 6:
+        if month >= 4:
             start_year = year
             end_year = year + 1
         else:
             start_year = year - 1
             end_year = year
-        start_dt = timezone.make_aware(datetime.datetime(start_year, 6, 1, 0, 0, 0))
-        end_dt = timezone.make_aware(datetime.datetime(end_year, 5, 31, 23, 59, 59))
+        start_dt = timezone.make_aware(datetime.datetime(start_year, 4, 1, 0, 0, 0))
+        end_dt = timezone.make_aware(datetime.datetime(end_year, 3, 31, 23, 59, 59))
         return {
-            "period": "This Academic Year",
-            "period_key": "this_academic_year",
+            "period": "Financial Year",
+            "period_key": "financial_year",
             "start_datetime": start_dt,
             "end_datetime": end_dt,
         }
